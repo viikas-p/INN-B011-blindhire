@@ -6,6 +6,21 @@ import { createClient } from '@/lib/supabase/client';
 import { Loader2, Briefcase, MapPin, DollarSign, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
+const JOB_CATEGORIES = {
+    'Software Engineer': ['Programming (Python, Java, C++, JavaScript)', 'Software Development lifecycle', 'Algorithms & Data Structures', 'Agile', 'Testing (Unit/Integration)', 'Git'],
+    'Frontend Developer': ['HTML/CSS', 'JavaScript', 'React/Vue/Angular', 'Responsive Design', 'Cross-browser Compatibility', 'Accessibility (A11Y)', 'Version Control (Git)'],
+    'Backend Developer': ['Node.js', 'Python/Django', 'Java/Spring', 'RESTful APIs', 'Databases (SQL, NoSQL)', 'Microservices', 'Security', 'Scalability'],
+    'Full Stack Developer': ['Frontend + Backend skills', 'DevOps basics', 'Cloud Platforms (AWS, Azure)', 'CI/CD', 'Containerization (Docker/Kubernetes)'],
+    'Data Scientist/AI Engineer': ['Python', 'R', 'Machine Learning', 'Data Analysis', 'Statistics', 'TensorFlow/PyTorch', 'SQL', 'Data Visualization', 'NLP', 'Deep Learning'],
+    'DevOps Engineer': ['Linux administration', 'Scripting (Bash, Python)', 'CI/CD pipelines', 'Infrastructure as Code (Terraform, Ansible)', 'Container Orchestration', 'Monitoring Tools'],
+    'Mobile Developer': ['Swift', 'Objective-C (iOS)', 'Kotlin/Java (Android)', 'React Native/Flutter', 'Mobile UI/UX Design', 'Performance Optimization'],
+    'QA Engineer': ['Automated Testing (Selenium, JUnit)', 'Manual Testing', 'Test Case Design', 'Bug Tracking', 'Performance Testing'],
+    'Security Engineer': ['Network Security', 'Encryption', 'Vulnerability Assessment', 'SIEM', 'Penetration Testing', 'Compliance Standards (PCI-DSS, HIPAA)'],
+    'Product Manager': ['Agile/Scrum', 'Roadmap Planning', 'User Stories', 'Stakeholder Management', 'Data Analysis', 'UX Principles'],
+    'UX/UI Designer': ['Wireframing (Figma, Sketch)', 'User Research', 'Prototyping', 'Visual Design', 'Accessibility', 'Interaction Design'],
+    'Site Reliability Engineer': ['Monitoring (Prometheus, Grafana)', 'Incident Management', 'Systems Architecture', 'Scripting', 'Capacity Planning']
+};
+
 interface JobFormProps {
     initialData?: {
         title: string;
@@ -14,6 +29,7 @@ interface JobFormProps {
         salary_range: string;
         experience_level: string;
         skills: string[];
+        mandatory_skills?: string[];
     };
     mode?: 'create' | 'edit';
     jobId?: string;
@@ -29,11 +45,28 @@ export function JobForm({ initialData, mode = 'create', jobId }: JobFormProps) {
         location: initialData?.location || '',
         salary_range: initialData?.salary_range || '',
         experience_level: initialData?.experience_level || 'Mid-Level',
-        skills: initialData?.skills.join(', ') || ''
+        skills: initialData?.skills.join(', ') || '',
+        mandatory_skills: initialData?.mandatory_skills?.join(', ') || ''
     });
 
     const handleChange = (field: string, value: any) => {
         setFormData(prev => ({ ...prev, [field]: value }));
+    };
+
+    const handleCategoryChange = (category: string) => {
+        if (!category) return;
+
+        const allSkills = JOB_CATEGORIES[category as keyof typeof JOB_CATEGORIES];
+        // Split: First 3 as mandatory, rest as optional
+        const mandatory = allSkills.slice(0, 3);
+        const optional = allSkills.slice(3);
+
+        setFormData(prev => ({
+            ...prev,
+            title: category, // Auto-fill title too
+            mandatory_skills: mandatory.join(', '),
+            skills: optional.join(', ')
+        }));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -51,7 +84,8 @@ export function JobForm({ initialData, mode = 'create', jobId }: JobFormProps) {
                 location: formData.location,
                 salary_range: formData.salary_range,
                 experience_level: formData.experience_level,
-                skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean)
+                skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
+                mandatory_skills: formData.mandatory_skills.split(',').map(s => s.trim()).filter(Boolean)
             };
 
             if (mode === 'create') {
@@ -64,9 +98,9 @@ export function JobForm({ initialData, mode = 'create', jobId }: JobFormProps) {
 
             router.push('/dashboard/company/jobs');
             router.refresh();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error saving job:', error);
-            alert('Failed to save job. Please try again.');
+            alert(error.message || 'Failed to save job. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -89,20 +123,27 @@ export function JobForm({ initialData, mode = 'create', jobId }: JobFormProps) {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 bg-white/5 border border-white/10 rounded-2xl p-8">
+
+                {/* Job Category Selection */}
                 <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1.5">Job Title *</label>
+                    <label className="block text-sm font-medium text-slate-300 mb-1.5">Job Category (Auto-fill Skills)</label>
                     <div className="relative">
                         <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                        <input
-                            type="text"
-                            required
-                            value={formData.title}
-                            onChange={(e) => handleChange('title', e.target.value)}
-                            className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all"
-                            placeholder="e.g. Senior Frontend Engineer"
-                        />
+                        <select
+                            onChange={(e) => handleCategoryChange(e.target.value)}
+                            className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all appearance-none"
+                            defaultValue=""
+                        >
+                            <option value="" disabled className="bg-neutral-900">Select a Role...</option>
+                            {Object.keys(JOB_CATEGORIES).map(cat => (
+                                <option key={cat} value={cat} className="bg-neutral-900">{cat}</option>
+                            ))}
+                        </select>
                     </div>
+                    <p className="text-xs text-slate-500 mt-1">Selecting a category will auto-fill the Title and Skills.</p>
                 </div>
+
+
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -151,19 +192,6 @@ export function JobForm({ initialData, mode = 'create', jobId }: JobFormProps) {
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1.5">Required Skills (comma separated) *</label>
-                    <input
-                        type="text"
-                        required
-                        value={formData.skills}
-                        onChange={(e) => handleChange('skills', e.target.value)}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all"
-                        placeholder="e.g. React, TypeScript, Node.js, AWS"
-                    />
-                    <p className="text-xs text-slate-500 mt-1">These skills will be used to match candidates.</p>
-                </div>
-
-                <div>
                     <label className="block text-sm font-medium text-slate-300 mb-1.5">Job Description *</label>
                     <textarea
                         required
@@ -171,6 +199,30 @@ export function JobForm({ initialData, mode = 'create', jobId }: JobFormProps) {
                         onChange={(e) => handleChange('description', e.target.value)}
                         className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all h-48 resize-y"
                         placeholder="Describe the role, responsibilities, and requirements..."
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1.5">Mandatory Skills (Must Have) *</label>
+                    <input
+                        type="text"
+                        required
+                        value={formData.mandatory_skills}
+                        onChange={(e) => handleChange('mandatory_skills', e.target.value)}
+                        className="w-full px-4 py-3 bg-red-500/5 border border-red-500/20 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500/50 transition-all"
+                        placeholder="e.g. Python, Django (These are non-negotiable)"
+                    />
+                    <p className="text-xs text-red-400/70 mt-1">Candidates must possess these skills.</p>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1.5">Other Required Skills (Nice to Have)</label>
+                    <input
+                        type="text"
+                        value={formData.skills}
+                        onChange={(e) => handleChange('skills', e.target.value)}
+                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all"
+                        placeholder="e.g. AWS, Docker, Kubernetes"
                     />
                 </div>
 

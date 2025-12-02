@@ -10,10 +10,18 @@ interface JobCardProps {
     job: any;
     onApply: (jobId: string) => void;
     applied?: boolean;
+    matchScore?: number;
 }
 
-export function JobCard({ job, onApply, applied }: JobCardProps) {
+export function JobCard({ job, onApply, applied, matchScore }: JobCardProps) {
     const router = useRouter();
+
+    const getMatchColor = (score: number) => {
+        if (score >= 90) return 'text-green-400 bg-green-500/10 border-green-500/20';
+        if (score >= 70) return 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20';
+        if (score >= 50) return 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20';
+        return 'text-slate-400 bg-slate-500/10 border-slate-500/20';
+    };
 
     return (
         <motion.div
@@ -30,11 +38,18 @@ export function JobCard({ job, onApply, applied }: JobCardProps) {
                         <span>{job.profiles?.company_name || 'Confidential Company'}</span>
                     </div>
                 </div>
-                {applied && (
-                    <span className="px-3 py-1 bg-green-500/10 text-green-400 rounded-full text-xs font-medium border border-green-500/20">
-                        Applied
-                    </span>
-                )}
+                <div className="flex flex-col items-end gap-2">
+                    {matchScore !== undefined && (
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1 ${getMatchColor(matchScore)}`}>
+                            {matchScore}% Match
+                        </span>
+                    )}
+                    {applied && (
+                        <span className="px-3 py-1 bg-green-500/10 text-green-400 rounded-full text-xs font-medium border border-green-500/20">
+                            Applied
+                        </span>
+                    )}
+                </div>
             </div>
 
             <div className="flex flex-wrap gap-2 mb-4">
@@ -72,8 +87,8 @@ export function JobCard({ job, onApply, applied }: JobCardProps) {
                 }}
                 disabled={applied}
                 className={`w-full py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${applied
-                        ? 'bg-white/5 text-slate-500 cursor-not-allowed'
-                        : 'bg-white text-slate-900 hover:bg-cyan-50'
+                    ? 'bg-white/5 text-slate-500 cursor-not-allowed'
+                    : 'bg-white text-slate-900 hover:bg-cyan-50'
                     }`}
             >
                 {applied ? 'Application Sent' : 'View & Apply'}

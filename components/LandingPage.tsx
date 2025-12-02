@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { BeamsBackground } from '@/components/ui/beams-background';
 import { AuthModal } from './AuthModal';
-import { Shield, EyeOff, Target, BarChart3, Zap, Scale, Upload, Briefcase, Handshake, CheckCircle2, ArrowRight, Menu, X } from 'lucide-react';
+import { Shield, EyeOff, Target, BarChart3, Zap, Scale, Upload, Briefcase, Handshake, CheckCircle2, ArrowRight, Menu, X, Layers, FileText } from 'lucide-react';
 
 export function LandingPage() {
     const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -194,12 +194,12 @@ export function LandingPage() {
                         className="grid md:grid-cols-2 lg:grid-cols-3 gap-8"
                     >
                         {[
-                            { icon: <Shield className="w-8 h-8 text-cyan-400" />, title: "AI Resume Anonymization", desc: "Removes names, gender, colleges, PII instantly using Gemini 2.5 Flash." },
-                            { icon: <EyeOff className="w-8 h-8 text-purple-500" />, title: "Blind Job Applications", desc: "Companies review candidates without bias - skills only. One-click reveal." },
-                            { icon: <Target className="w-8 h-8 text-cyan-400" />, title: "Smart Skills Extraction", desc: "Technical + soft skills parsed automatically. Match candidates to requirements." },
-                            { icon: <BarChart3 className="w-8 h-8 text-purple-500" />, title: "Company Dashboard", desc: "Post jobs, manage applicants, analytics. Enterprise-grade security." },
-                            { icon: <Zap className="w-8 h-8 text-cyan-400" />, title: "Instant Resume Processing", desc: "PDF/DOCX → Blind Markdown in seconds. Secure Supabase storage." },
-                            { icon: <Scale className="w-8 h-8 text-purple-500" />, title: "Fair Hiring Guaranteed", desc: "70% less bias in shortlisting. Proven by 1000+ processed resumes." },
+                            { icon: <Shield className="w-8 h-8 text-cyan-400" />, title: "AI Resume Anonymization", desc: "Removes names, gender, colleges, PII instantly using Gemini 1.5 Flash." },
+                            { icon: <CheckCircle2 className="w-8 h-8 text-purple-500" />, title: "Verified Skill Assessments", desc: "Candidates take technical quizzes. Scores are verified and displayed to companies." },
+                            { icon: <Target className="w-8 h-8 text-cyan-400" />, title: "Mandatory Skills Enforcement", desc: "Jobs define non-negotiable skills. Applicants must match these to apply." },
+                            { icon: <FileText className="w-8 h-8 text-purple-500" />, title: "Blind Resume Viewer", desc: "View anonymized markdown resumes. Reveal identity to download original PDF." },
+                            { icon: <Layers className="w-8 h-8 text-cyan-400" />, title: "Smart Job Categories", desc: "One-click job posting with auto-populated skill requirements based on role." },
+                            { icon: <Scale className="w-8 h-8 text-purple-500" />, title: "Fair Hiring Guaranteed", desc: "70% less bias in shortlisting. Focus on what matters: Skills." },
                         ].map((feature, i) => (
                             <motion.div
                                 key={i}

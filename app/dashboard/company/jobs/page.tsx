@@ -9,24 +9,41 @@ import Link from 'next/link';
 export default function JobsListPage() {
     const supabase = createClient();
     const [jobs, setJobs] = useState<any[]>([]);
+    const [applicants, setApplicants] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchJobs = async () => {
+        const fetchData = async () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
 
-            const { data } = await supabase
+            // Fetch Jobs
+            const { data: jobsData } = await supabase
                 .from('jobs')
                 .select('*')
                 .eq('company_id', user.id)
                 .order('created_at', { ascending: false });
 
-            setJobs(data || []);
+            setJobs(jobsData || []);
+
+            // Fetch Applicants to calculate counts
+            const { data: appsData } = await supabase
+                .from('applications')
+                .select('job_id, status, revealed')
+                .eq('jobs.company_id', user.id)
+                .select(`
+                    job_id,
+                    status,
+                    revealed,
+                    jobs!inner(company_id)
+                `)
+                .eq('jobs.company_id', user.id);
+
+            setApplicants(appsData || []);
             setLoading(false);
         };
 
-        fetchJobs();
+        fetchData();
     }, []);
 
     return (
@@ -70,17 +87,21 @@ export default function JobsListPage() {
                 </div>
             ) : (
                 <div className="grid md:grid-cols-2 gap-4">
-                    {jobs.map((job) => (
-                        <JobCard
-                            key={job.id}
-                            job={{
-                                ...job,
-                                status: 'active',
-                                applicant_count: 5,
-                                shortlist_count: 1
-                            }}
-                        />
-                    ))}
+                    {jobs.map((job) => {
+                        const jobApplicants = applicants.filter(a => a.job_id === job.id);
+                        return (
+                            <JobCard
+                                key={job.id}
+                                job={{
+                                    ...job,
+                                    status: 'active',
+                                    applicant_count: jobApplicants.length,
+                                    shortlist_count: jobApplicants.filter(a => a.status === 'shortlisted').length,
+                                    reveal_count: jobApplicants.filter(a => a.revealed).length
+                                }}
+                            />
+                        );
+                    })}
                 </div>
             )}
         </div>

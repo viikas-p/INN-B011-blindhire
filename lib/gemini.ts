@@ -13,9 +13,11 @@ export async function anonymizeResume(resumeText: string) {
     
     1. **Remove Personal Identifiers**: Remove name, gender, college name (replace with "Top Tier University" or just "University"), location (keep only country/major city if relevant for visa, otherwise remove), contact info (email, phone, linkedin), religion, caste, and any other direct PII.
     2. **Extract Skills**: Identify all technical and soft skills.
-    3. **Format**: Return the result in a JSON format with two fields:
+    3. **Determine Experience**: Estimate the experience level (e.g., "Junior", "Mid-Level", "Senior", "5+ Years") based on the work history.
+    4. **Format**: Return the result in a JSON format with three fields:
        - \`blindResumeMarkdown\`: The anonymized resume formatted in clean, professional Markdown. Use headers, bullet points, and bold text for readability.
        - \`extractedSkills\`: An array of strings listing the extracted skills.
+       - \`experienceLevel\`: A string representing the estimated experience level.
 
     Resume Text:
     ${resumeText}
@@ -24,7 +26,7 @@ export async function anonymizeResume(resumeText: string) {
   `;
 
     const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-1.5-flash-002",
         contents: prompt,
     });
 

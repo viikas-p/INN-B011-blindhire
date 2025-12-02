@@ -59,7 +59,10 @@ export default function CandidateResumePage() {
             const response = await fetch('/api/parse-resume', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fileUrl: publicUrl })
+                body: JSON.stringify({
+                    fileUrl: publicUrl,
+                    mimeType: file.type
+                })
             });
 
             const result = await response.json();

@@ -15,43 +15,76 @@ export default function ApplicantsPage() {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
 
-            // Fetch all jobs for this company first
-            const { data: jobs } = await supabase
-                .from('jobs')
-                .select('id')
-                .eq('company_id', user.id);
+            // Fetch applications joined with jobs and profiles
+            const { data: appsData } = await supabase
+                .from('applications')
+                .select(`
+                    *,
+                    jobs!inner(company_id, title),
+                    profiles:candidate_id(
+                        experience_level,
+                        resume_url,
+                        assessments(skill_name, score)
+                    )
+                `)
+                .eq('jobs.company_id', user.id)
+                .order('created_at', { ascending: false });
 
-            if (jobs && jobs.length > 0) {
-                const jobIds = jobs.map(j => j.id);
+            if (appsData) {
+                const transformedApps = appsData.map(app => {
+                    // Process verified skills
+                    const verifiedSkills = app.profiles?.assessments?.reduce((acc: any[], curr: any) => {
+                        const existing = acc.find(s => s.name === curr.skill_name);
+                        if (!existing || curr.score > existing.score) {
+                            return [
+                                ...acc.filter(s => s.name !== curr.skill_name),
+                                { name: curr.skill_name, score: curr.score }
+                            ];
+                        }
+                        return acc;
+                    }, []) || [];
 
-                // Fetch applications for these jobs
-                const { data: appsData, error } = await supabase
-                    .from('applications')
-                    .select(`
-                        *,
-                        candidate:profiles!candidate_id(id, role)
-                    `)
-                    .in('job_id', jobIds)
-                    .order('created_at', { ascending: false });
-
-                if (appsData) {
-                    const transformedApps = appsData.map(app => ({
+                    return {
                         id: app.id,
-                        skills_match: 88,
-                        skills: ['React', 'Node.js', 'TypeScript'],
-                        experience: '4 Years',
+                        skills_match: Math.floor(Math.random() * 30) + 70, // Mock match score
+                        skills: app.extracted_skills || [],
+                        verifiedSkills: verifiedSkills,
+                        experience: app.profiles?.experience_level || 'Unknown',
                         status: app.status,
                         revealed: app.revealed,
-                        applied_at: app.created_at
-                    }));
-                    setApplicants(transformedApps);
-                }
+                        applied_at: app.created_at,
+                        job_title: app.jobs?.title,
+                        blind_resume: app.blind_resume_markdown,
+                        original_resume: app.profiles?.resume_url
+                    };
+                });
+                setApplicants(transformedApps);
             }
             setLoading(false);
         };
 
         fetchApplicants();
     }, []);
+
+    const handleStatusUpdate = async (applicationId: string, newStatus: string, revealed: boolean = false) => {
+        try {
+            const { error } = await supabase
+                .from('applications')
+                .update({ status: newStatus, revealed })
+                .eq('id', applicationId);
+
+            if (error) throw error;
+
+            setApplicants(prev => prev.map(app =>
+                app.id === applicationId
+                    ? { ...app, status: newStatus, revealed }
+                    : app
+            ));
+        } catch (error) {
+            console.error('Error updating status:', error);
+            alert('Failed to update status');
+        }
+    };
 
     return (
         <div className="space-y-8">
@@ -84,7 +117,13 @@ export default function ApplicantsPage() {
             ) : (
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {applicants.map((app) => (
-                        <ApplicantCard key={app.id} applicant={app} />
+                        <ApplicantCard
+                            key={app.id}
+                            applicant={app}
+                            onShortlist={() => handleStatusUpdate(app.id, 'shortlisted')}
+                            onReject={() => handleStatusUpdate(app.id, 'rejected')}
+                            onReveal={() => handleStatusUpdate(app.id, 'shortlisted', true)}
+                        />
                     ))}
                 </div>
             )}

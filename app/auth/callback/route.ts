@@ -20,13 +20,14 @@ export async function GET(request: Request) {
                 const role = searchParams.get('role') || roleCookie?.value || user.user_metadata?.role;
 
                 // If we found a role, ensure profile exists
-                if (role && role !== 'candidate') {
+                if (role) {
                     const { data: profile } = await supabase.from('profiles').select('id').eq('id', user.id).single();
 
                     if (!profile) {
                         await supabase.from('profiles').insert({
                             id: user.id,
                             role: role,
+                            full_name: user.user_metadata?.full_name || '',
                         });
                     }
 

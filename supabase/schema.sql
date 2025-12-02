@@ -138,3 +138,32 @@ create policy "Candidates can view their own notifications." on public.candidate
 
 create policy "System can insert notifications." on public.candidate_notifications
   for insert with check (true); -- In real app, restrict this. For now, allow for testing/triggers.
+
+-- Create assessments table
+create table if not exists public.assessments (
+  id uuid default gen_random_uuid() primary key,
+  candidate_id uuid references public.profiles(id) on delete cascade not null,
+  skill_name text not null,
+  difficulty text not null,
+  question text not null,
+  user_answer text,
+  score integer,
+  feedback text,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+-- Enable RLS
+alter table public.assessments enable row level security;
+
+-- Policies for assessments
+create policy "Candidates can view their own assessments." on public.assessments
+  for select using (auth.uid() = candidate_id);
+
+create policy "Candidates can insert their own assessments." on public.assessments
+  for insert with check (auth.uid() = candidate_id);
+
+create policy "Candidates can update their own assessments." on public.assessments
+  for update using (auth.uid() = candidate_id);
+
+-- Add mandatory_skills to jobs table
+alter table public.jobs add column if not exists mandatory_skills text[] default '{}';

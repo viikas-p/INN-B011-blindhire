@@ -1,6 +1,6 @@
 'use client';
 
-import { User, FileText, Briefcase, Settings } from 'lucide-react';
+import { User, FileText, Briefcase, Settings, Brain } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export function QuickActions() {
@@ -9,6 +9,7 @@ export function QuickActions() {
     const actions = [
         { icon: User, label: 'Profile', path: '/dashboard/candidate/profile' },
         { icon: FileText, label: 'Resume', path: '/dashboard/candidate/resume' },
+        { icon: Brain, label: 'Test Skills', path: '/dashboard/candidate/assessment' },
         { icon: Briefcase, label: 'Preferences', path: '/dashboard/candidate/preferences' },
         { icon: Settings, label: 'Settings', path: '/dashboard/candidate/settings' },
     ];

@@ -20,26 +20,36 @@ export default function AuthCompletePage() {
                     return;
                 }
 
-                // 1. Get role from localStorage or default to candidate
-                const intendedRole = localStorage.getItem('intended_role');
-                const currentRole = user.user_metadata?.role;
+                // 3. Determine final role
+                const finalRole = intendedRole || currentRole || 'candidate';
 
-                // 2. If we have an intended role and it's different, update it
-                if (intendedRole && intendedRole !== currentRole) {
-                    // Update Auth User Metadata
+                // 4. Ensure profile exists
+                const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('id')
+                    .eq('id', user.id)
+                    .single();
+
+                if (!profile) {
+                    const { error: createError } = await supabase
+                        .from('profiles')
+                        .insert({
+                            id: user.id,
+                            role: finalRole,
+                            full_name: user.user_metadata?.full_name || '',
+                        });
+
+                    if (createError) console.error('Profile creation error:', createError);
+                } else if (intendedRole && intendedRole !== currentRole) {
+                    // Update role if intended role is different
                     await supabase.auth.updateUser({
                         data: { role: intendedRole }
                     });
 
-                    // Update/Create Profile
-                    const { error: profileError } = await supabase
+                    await supabase
                         .from('profiles')
-                        .upsert({
-                            id: user.id,
-                            role: intendedRole,
-                        });
-
-                    if (profileError) console.error('Profile update error:', profileError);
+                        .update({ role: intendedRole })
+                        .eq('id', user.id);
                 }
 
                 // 3. Clear storage
@@ -67,12 +77,54 @@ export default function AuthCompletePage() {
         completeAuth();
     }, [supabase, router]);
 
+    const [creating, setCreating] = useState(false);
+
+    const handleRetry = async () => {
+        setCreating(true);
+        setError(null);
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                router.push('/auth/login');
+                return;
+            }
+
+            const { error: insertError } = await supabase
+                .from('profiles')
+                .upsert({
+                    id: user.id,
+                    role: 'candidate', // Default fallback
+                    full_name: user.user_metadata?.full_name || '',
+                });
+
+            if (insertError) throw insertError;
+
+            window.location.href = '/';
+        } catch (err: any) {
+            console.error('Retry error:', err);
+            setError(err.message);
+        } finally {
+            setCreating(false);
+        }
+    };
+
     if (error) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50">
-                <div className="text-center">
-                    <p className="text-red-600 mb-2">Something went wrong</p>
-                    <p className="text-sm text-slate-500">{error}</p>
+                <div className="text-center p-8 bg-white rounded-2xl shadow-sm border border-slate-100 max-w-md w-full">
+                    <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Loader2 className="w-6 h-6 text-red-500" />
+                    </div>
+                    <h2 className="text-lg font-bold text-slate-900 mb-2">Setup Failed</h2>
+                    <p className="text-sm text-slate-500 mb-6">{error}</p>
+
+                    <button
+                        onClick={handleRetry}
+                        disabled={creating}
+                        className="w-full py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                        {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Try Again'}
+                    </button>
                 </div>
             </div>
         );
